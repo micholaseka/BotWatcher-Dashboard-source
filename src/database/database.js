@@ -35,25 +35,6 @@ export function createDatabase(dbPath) {
         REFERENCES accounts(account_id)
         ON DELETE CASCADE
     );
-
-    CREATE TABLE IF NOT EXISTS monitor_events (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      account_id TEXT NOT NULL,
-      event_type TEXT NOT NULL,
-      unread_count INTEGER,
-      message TEXT,
-      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-      FOREIGN KEY (account_id)
-        REFERENCES accounts(account_id)
-        ON DELETE CASCADE
-    );
-
-    CREATE INDEX IF NOT EXISTS idx_monitor_events_account
-      ON monitor_events(account_id);
-
-    CREATE INDEX IF NOT EXISTS idx_monitor_events_created
-      ON monitor_events(created_at);
   `);
 
   // Migrasi: kolom post_count (jumlah postingan manual) ditambahkan setelah

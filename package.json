@@ -1,6 +1,6 @@
 {
   "name": "botwatcher-dashboard",
-  "version": "2.0.0",
+  "version": "2.9.1",
   "description": "Desktop app Electron + React + Playwright untuk memantau Obrolan yang perlu dijawab Facebook Marketplace.",
   "main": "electron/main.mjs",
   "type": "module",
@@ -10,7 +10,6 @@
     "test:account-manager": "node testing/test-account-manager.js",
     "gui:ui": "cd ui-design && pnpm dev",
     "gui:electron": "wait-on http://localhost:5173 && cross-env NODE_ENV=development electron electron/main.mjs",
-    "gui": "concurrently \"pnpm run gui:ui\" \"pnpm run gui:electron\"",
     "build:ui": "cd ui-design && pnpm build",
     "migrate:accounts": "node scripts/migrate-accounts.js",
     "db:check": "node scripts/check-db.js",

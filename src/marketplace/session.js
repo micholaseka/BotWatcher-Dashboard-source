@@ -101,7 +101,6 @@ export class MarketplaceSession extends EventEmitter {
     this.mode = ENGINE_MODE;
     this.config = getSessionConfig();
 
-    this.browser = null;
     this.context = null;
     this.page = null;
     this.isLoggedIn = false;
@@ -137,6 +136,10 @@ export class MarketplaceSession extends EventEmitter {
     } else {
       await this.openDevChromium();
     }
+
+    // Context bisa tertutup tanpa close() (user tutup window, browser crash).
+    // Lepas lock akun dari sini juga supaya rotasi tidak menggantung.
+    this.context.once("close", () => this._releaseAccountSlotOnce());
 
     this.page = this.context.pages()[0] || (await this.context.newPage());
     this.page.setDefaultTimeout(45000);
@@ -289,8 +292,6 @@ export class MarketplaceSession extends EventEmitter {
         this.emit("log", `Gagal memindahkan sesi lama: ${err.message}`, "warn");
       }
     }
-    // launchPersistentContext tidak mengembalikan objek browser terpisah;
-    // this.browser sengaja dibiarkan null (sama seperti chrome-portable).
   }
 
   /**
@@ -302,6 +303,14 @@ export class MarketplaceSession extends EventEmitter {
    */
   async openChromePortable() {
     const playwrightChromium = await getStealthChromium();
+
+    const profileDirectory = path.join(this.config.userDataDir, this.accountId);
+
+    if (!existsSync(profileDirectory)) {
+      throw new Error(
+        `Profil Chrome "${this.accountId}" tidak ditemukan di ${this.config.userDataDir}. Gunakan nama folder profil, misalnya "Profile 2".`,
+      );
+    }
 
     // Sama seperti mode dev: tunggu Chromium/Chrome melepas SingletonLock.
     await waitForProfileUnlocked(this.config.userDataDir);
@@ -318,8 +327,6 @@ export class MarketplaceSession extends EventEmitter {
         ],
       },
     );
-    // launchPersistentContext tidak mengembalikan objek browser terpisah;
-    // this.browser sengaja dibiarkan null di mode ini.
   }
 
   /**
@@ -365,7 +372,7 @@ export class MarketplaceSession extends EventEmitter {
     if (this.detectionTimer) clearInterval(this.detectionTimer);
 
     this.detectionTimer = setInterval(async () => {
-      if (!this.context || (this.browser && !this.browser.isConnected())) {
+      if (!this.context) {
         clearInterval(this.detectionTimer);
         this.detectionTimer = null;
         return;
@@ -406,22 +413,26 @@ export class MarketplaceSession extends EventEmitter {
     try {
       if (this.context) await this.context.close();
     } catch {}
-    try {
-      if (this.browser && this.browser.isConnected())
-        await this.browser.close();
-    } catch {}
 
-    this.browser = null;
     this.context = null;
     this.page = null;
     this.isLoggedIn = false;
 
     // Buka lock akun supaya sesi berikutnya untuk akun ini bisa jalan.
-    if (this._releaseAccountSlot) {
-      this._releaseAccountSlot();
-      this._releaseAccountSlot = null;
-    }
+    this._releaseAccountSlotOnce();
 
     this.emit("log", "Sesi ditutup.", "info");
+  }
+
+  /**
+   * Lepas lock akun TEPAT sekali. close() dan listener "close" context bisa
+   * sama-sama terpanggil, jadi fungsi ini yang jaga supaya release tidak
+   * dobel.
+   */
+  _releaseAccountSlotOnce() {
+    if (!this._releaseAccountSlot) return;
+    const release = this._releaseAccountSlot;
+    this._releaseAccountSlot = null;
+    release();
   }
 }

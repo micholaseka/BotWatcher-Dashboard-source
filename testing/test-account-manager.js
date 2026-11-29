@@ -117,13 +117,39 @@ async function main() {
 
     updatedReloaded.close();
 
+    // chrome-portable: folder profil Chrome bernama "Profile 2" (ada spasi).
+    const chromeProfile = await reloaded.addAccount({
+      accountId: "Profile 2",
+      name: "Chrome Profile 2",
+    });
+
+    if (chromeProfile.accountId !== "Profile 2") {
+      throw new Error("Account ID dengan spasi harus diterima.");
+    }
+
+    // Karakter path tetap harus ditolak.
+    let pathRejected = false;
+    try {
+      await reloaded.addAccount({
+        accountId: "../evil",
+        name: "Path Traversal",
+      });
+    } catch {
+      pathRejected = true;
+    }
+
+    if (!pathRejected) {
+      throw new Error("Account ID dengan karakter path harus ditolak.");
+    }
+
     console.log("Semua akun:", reloaded.getAccounts());
     console.log("Akun aktif:", reloaded.getEnabledAccounts());
     console.log("Snapshot status:", reloaded.getAllStatuses());
     console.log("=== Test AccountManager selesai ===");
 
-    reloaded.removeAccount("smoke-account");
-    reloaded.removeAccount("smoke-account-no-post");
+    await reloaded.removeAccount("smoke-account");
+    await reloaded.removeAccount("smoke-account-no-post");
+    await reloaded.removeAccount("Profile 2");
     reloaded.close();
   } finally {
     fs.rmSync(tempDir, { recursive: true, force: true });

@@ -18,6 +18,19 @@ const isAccountManagerSmokeTest = process.argv.includes(
   "--smoke-test-account-manager",
 );
 
+const gotSingleInstanceLock = app.requestSingleInstanceLock();
+
+if (!gotSingleInstanceLock) {
+  app.quit();
+} else {
+  app.on("second-instance", () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
+    mainWindow.focus();
+  });
+}
+
 let mainWindow = null;
 let rotator = null;
 let manager = null;
@@ -262,6 +275,8 @@ ipcMain.handle("accounts:add", async (_event, { accountId, name, city, postCount
 
     broadcastLog(`Akun "${accountId}" berhasil ditambahkan.`, "success");
 
+    if (rotator?.running) rotator.addAccount(accountId);
+
     return activeManager.getAllStatuses();
   } catch (error) {
     broadcastLog(
@@ -301,14 +316,17 @@ ipcMain.handle("engine:start", async () => {
     };
   }
 
-  rotator = createRotator();
+  const r = createRotator();
+  rotator = r;
 
   broadcastLog(`Rotasi dimulai untuk ${enabledAccounts.length} akun .`, "info");
 
   broadcastEngineStatus(true);
 
-  rotator.start().finally(() => {
-    broadcastEngineStatus(false);
+  r.start().finally(() => {
+    // Hanya matikan status kalau instance ini masih yang aktif; kalau
+    // sudah di-start ulang, jangan menimpa status instance baru.
+    if (rotator === r) broadcastEngineStatus(false);
   });
 
   return {
@@ -325,6 +343,20 @@ ipcMain.handle("engine:stop", async () => {
 
 ipcMain.handle("accounts:remove", async (_event, accountId) => {
   const activeManager = await getManager();
+
+  // Jangan hapus profil saat masih dipakai pengecekan berjalan.
+  if (rotator?.isBusy()) {
+    throw new Error(
+      "Hentikan bot dan tunggu pengecekan selesai sebelum menghapus akun.",
+    );
+  }
+
+  const existing = replySessions.get(accountId);
+
+  if (existing) {
+    await existing.close().catch(() => {});
+    replySessions.delete(accountId);
+  }
 
   await activeManager.removeAccount(accountId);
 
@@ -377,6 +409,9 @@ ipcMain.handle("accounts:openReply", async (_event, accountId) => {
         await existing.page?.bringToFront();
         return { opened: true, reused: true };
       } catch {
+        // Sesi lama tidak bisa difokuskan; tutup dulu supaya lock akunnya
+        // lepas sebelum sesi baru dibuka.
+        await existing.close().catch(() => {});
         replySessions.delete(accountId);
       }
     }
@@ -468,6 +503,8 @@ function createWindow() {
 }
 
 app.whenReady().then(async () => {
+  if (!gotSingleInstanceLock) return;
+
   if (isAccountManagerSmokeTest) {
     try {
       await runAccountManagerSmokeTest();

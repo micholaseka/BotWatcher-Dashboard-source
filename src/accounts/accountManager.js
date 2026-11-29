@@ -239,9 +239,9 @@ export class AccountManager extends EventEmitter {
       throw new Error("Account ID tidak boleh kosong.");
     }
 
-    if (!/^[A-Za-z0-9_-]+$/.test(normalizedId)) {
+    if (!/^[A-Za-z0-9 _-]+$/.test(normalizedId)) {
       throw new Error(
-        "Account ID hanya boleh berisi huruf, angka, underscore (_) dan tanda minus (-).",
+        "Account ID hanya boleh berisi huruf, angka, spasi, underscore (_) dan tanda minus (-).",
       );
     }
 
@@ -316,7 +316,7 @@ export class AccountManager extends EventEmitter {
     const account = this.getAccount(accountId);
 
     if (!account) {
-      throw new Error(`Akun "${accountId}" tidak terdaftar.`);
+      return null;
     }
 
     if (patch.state !== undefined && !VALID_STATUSES.has(patch.state)) {
@@ -350,18 +350,6 @@ export class AccountManager extends EventEmitter {
     return {
       ...next,
     };
-  }
-
-  resetStatuses() {
-    for (const account of this.accounts) {
-      this.updateStatus(account.accountId, {
-        state: "idle",
-        loggedIn: null,
-        unreadCount: null,
-        lastCheckedAt: null,
-        error: null,
-      });
-    }
   }
 
   close() {

@@ -662,6 +662,17 @@ export default function App() {
   };
 
   const removeAccount = (id: string) => {
+    const account = accounts.find((item) => item.accountId === id);
+    const label = account?.name ? `${account.name} (${id})` : id;
+
+    if (
+      !window.confirm(
+        `Hapus akun ${label}? Profil login akun ini ikut terhapus dan tidak bisa dikembalikan.`,
+      )
+    ) {
+      return;
+    }
+
     window.api.removeAccount(id).then(replaceAccounts).catch(reportError);
   };
 

@@ -20,45 +20,31 @@ const PROJECT_ROOT = path.resolve(__dirname, "..", "..");
 
 export const ENGINE_MODE = process.env.ENGINE_MODE || "dev"; // "dev" | "chrome-portable"
 
-export const engineConfig = {
-  // ---- Mode "dev": Chromium patchright dengan profil permanen ----
-  dev: {
-    // Folder profil Chromium PERMANEN per akun (cookie, localStorage,
-    // cache, IndexedDB ikut tersimpan di sini). Pengganti pola lama
-    // "browser bersih + suntik storageState" yang mudah terdeteksi.
-    profileDirectory: path.join(PROJECT_ROOT, "storage", "profiles"),
-
-    // Folder sesi LAMA (storageState.json). Tidak ditulis lagi -- hanya
-    // dipakai sekali untuk seeding login ke profil permanen yang baru.
-    sessionDirectory: path.join(PROJECT_ROOT, "storage", "sessions"),
-  },
-
+const chromePortableConfig = {
   // ---- Mode "chrome-portable": Chrome Portable asli di Windows ----
-  chromePortable: {
-    // Path ke chrome.exe di dalam folder Chrome Portable.
-    // Isi sesuai lokasi instalasi Chrome Portable di komputer Windows.
-    executablePath:
-      process.env.CHROME_PORTABLE_PATH ||
-      "C:\\ChromePortable\\App\\Chrome-bin\\chrome.exe",
 
-    // Folder utama data Chrome Portable (isinya SEMUA profil/akun).
-    // Ini folder "rumah kos"-nya; profileName di bawah ini "nomor kamar"-nya.
-    userDataDir:
-      process.env.CHROME_PORTABLE_USER_DATA_DIR ||
-      "C:\\ChromePortable\\Data\\profile",
-  },
+  // Path ke chrome.exe di dalam folder Chrome Portable.
+  // Isi sesuai lokasi instalasi Chrome Portable di komputer Windows.
+  executablePath:
+    process.env.CHROME_PORTABLE_PATH ||
+    "C:\\ChromePortable\\App\\Chrome-bin\\chrome.exe",
+
+  // Folder utama data Chrome Portable (isinya SEMUA profil/akun).
+  // Ini folder "rumah kos"-nya; profileName di bawah ini "nomor kamar"-nya.
+  userDataDir:
+    process.env.CHROME_PORTABLE_USER_DATA_DIR ||
+    "C:\\ChromePortable\\Data\\profile",
 };
 
 export function getSessionConfig() {
   if (ENGINE_MODE === "chrome-portable") {
-    return engineConfig.chromePortable;
+    return chromePortableConfig;
   }
 
   const dataRoot =
     process.env.BOTWATCHER_DATA_DIR || PROJECT_ROOT;
 
   return {
-    ...engineConfig.dev,
     sessionDirectory: path.join(dataRoot, "storage", "sessions"),
     profileDirectory: path.join(dataRoot, "storage", "profiles"),
   };

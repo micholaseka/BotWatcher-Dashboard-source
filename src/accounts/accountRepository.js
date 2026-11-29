@@ -1,5 +1,3 @@
-import { createDatabase } from "../database/database.js";
-
 export class AccountRepository {
   constructor(db) {
     this.db = db;
@@ -82,21 +80,6 @@ export class AccountRepository {
     `,
       )
       .all();
-  }
-  getAccount(accountId) {
-    return this.db
-      .prepare(
-        `
-        SELECT
-          account_id,
-          name,
-          city,
-          enabled
-        FROM accounts
-        WHERE account_id = ?
-      `,
-      )
-      .get(accountId);
   }
 
   updateAccount(accountId, { name, city, postCount }) {

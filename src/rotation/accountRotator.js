@@ -18,6 +18,7 @@
 
 import { EventEmitter } from "events";
 import { MarketplaceSession } from "../marketplace/session.js";
+import { ENGINE_MODE } from "../config/engine.config.js";
 import {
   checkUnreadCount,
   describeUnusable,
@@ -63,6 +64,32 @@ export class AccountRotator extends EventEmitter {
     this.roundIntervalMs = roundIntervalMs;
     this.running = false;
     this.round = 0;
+    this._sleepTimer = null;
+    this._sleepResolve = null;
+    this._activeBatch = null;
+
+    // Semua akun Chrome Portable berbagi satu userDataDir, jadi buka
+    // paralel akan gagal. Paksa satu akun per batch di mode itu.
+    if (ENGINE_MODE === "chrome-portable") {
+      this.minBatchSize = 1;
+      this.maxBatchSize = 1;
+    }
+  }
+
+  addAccount(accountId) {
+    const id = String(accountId ?? "").trim();
+
+    if (!id) return false;
+    if (this.accountIds.includes(id)) return false;
+
+    this.accountIds.push(id);
+    this.emit("log", `Akun ${id} ditambahkan ke rotasi.`, "info");
+
+    return true;
+  }
+
+  isBusy() {
+    return Boolean(this._activeBatch) || this.running;
   }
 
   async start() {
@@ -90,6 +117,20 @@ export class AccountRotator extends EventEmitter {
 
   stop() {
     this.running = false;
+
+    // Batalkan jeda yang sedang berjalan (antar batch / antar putaran)
+    // supaya stop langsung terasa, bukan nunggu 15 menit.
+    if (this._sleepTimer) {
+      clearTimeout(this._sleepTimer);
+      this._sleepTimer = null;
+    }
+
+    if (this._sleepResolve) {
+      const resolve = this._sleepResolve;
+      this._sleepResolve = null;
+      resolve();
+    }
+
     this.emit("log", "Rotasi dihentikan.", "info");
   }
 
@@ -119,9 +160,17 @@ export class AccountRotator extends EventEmitter {
         `Cek batch (${batch.length} akun): ${batch.join(", ")}`,
         "info",
       );
-      await Promise.allSettled(
+      const settled = Promise.allSettled(
         batch.map((accountId) => this._checkOneAccount(accountId)),
       );
+      this._activeBatch = settled;
+
+      try {
+        await settled;
+      } finally {
+        this._activeBatch = null;
+      }
+
       this.emit("batch_finished", {
         checkedSoFar: i,
         totalAccounts: shuffled.length,
@@ -134,6 +183,9 @@ export class AccountRotator extends EventEmitter {
   }
 
   async _checkOneAccount(accountId) {
+    // Akun bisa saja sudah dihapus saat batch ini jalan.
+    if (!this.accountIds.includes(accountId)) return;
+
     // headless: pengecekan background, jangan munculkan window browser.
     const session = new MarketplaceSession({ accountId, headless: true });
 
@@ -217,6 +269,13 @@ export class AccountRotator extends EventEmitter {
   }
 
   _sleep(ms) {
-    return new Promise((r) => setTimeout(r, ms));
+    return new Promise((resolve) => {
+      this._sleepResolve = resolve;
+      this._sleepTimer = setTimeout(() => {
+        this._sleepTimer = null;
+        this._sleepResolve = null;
+        resolve();
+      }, ms);
+    });
   }
 }

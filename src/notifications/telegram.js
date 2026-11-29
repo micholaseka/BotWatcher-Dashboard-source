@@ -24,7 +24,7 @@ export class TelegramNotifier {
     }
   }
 
-  // Dipanggil manual oleh main.mjs/index.js lewat event account_checked:
+  // Dipanggil manual oleh main.mjs lewat event account_checked:
   //   notifier.notifyUnread(accountName, unreadCount);
   async notifyUnread(accountLabel, totalUnread) {
     const text = `dari ${accountLabel}: ${totalUnread} pesan yang perlu dijawab`;

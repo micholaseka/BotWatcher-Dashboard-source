@@ -5,7 +5,7 @@ Facebook Marketplace dan jumlah percakapan yang perlu dijawab. Aplikasi
 menjalankan pengecekan akun bergiliran, menampilkan statusnya di dashboard,
 dan dapat mengirim notifikasi ke Telegram serta webhook lokal Hermes.
 
-**Versi source saat ini: `2.0.0`** (tag release yang direncanakan: `v2.0.0`).
+**Versi source saat ini: `2.9.1`** (tag release yang direncanakan: `v2.9.1`).
 Sesi browser menggunakan koneksi jaringan langsung; pengaturan dan import
 proxy tidak tersedia.
 
@@ -155,7 +155,7 @@ npx --yes electron-builder@26.15.7 --win nsis portable --x64 --publish never
 ```
 
 Artefak build berada di `release/`. Installer untuk user bernama seperti
-`BotWatcher-Dashboard-Setup-2.0.0-x64.exe`; artefak `Portable` tidak
+`BotWatcher-Dashboard-Setup-2.9.1-x64.exe`; artefak `Portable` tidak
 meng-upgrade instalasi NSIS.
 
 GitHub Actions workflow ada di
@@ -168,7 +168,7 @@ GitHub Actions workflow ada di
   membuat tag dan GitHub Release serta mengunggah artefak `.exe`, `.yml`,
   `.blockmap`, `.deb`, dan `.rpm`.
 - Run manual (`workflow_dispatch`) wajib memasukkan tag yang sama dengan
-  versi di `package.json`; saat ini default-nya `v2.0.0`.
+  versi di `package.json`; saat ini default-nya `v2.9.1`.
 - Jika tag sudah ada, push ke `main` tidak menerbitkan release baru. Untuk
   rilis berikutnya, naikkan `version` di `package.json` dan pastikan tag
   dengan versi itu belum digunakan.

@@ -42,3 +42,6 @@ jobs:
 
       - name: Test rotation event contract
         run: node testing/test-rotation-events.js
+
+      - name: Test rotator controls
+        run: node testing/test-rotator-controls.js
